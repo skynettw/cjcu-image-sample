@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 影像辨識教學平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-eye"></i> AI 影像辨識教學平台
+            </span>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0"><i class="bi bi-cloud-upload"></i> 圖片辨識</h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadForm" enctype="multipart/form-data">
+                            <!-- API Key 輸入 -->
+                            <div class="mb-4">
+                                <label for="api_key" class="form-label">
+                                    <i class="bi bi-key"></i> Google Vision API Key
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="api_key" name="api_key" 
+                                       placeholder="請輸入您的 Google Vision API Key" required>
+                                <div class="form-text">
+                                    <i class="bi bi-info-circle"></i> 
+                                    API Key 不會儲存在伺服器，僅用於本次辨識
+                                    <a href="https://cloud.google.com/vision/docs/setup" target="_blank">如何取得 API Key?</a>
+                                </div>
+                            </div>
+
+                            <!-- 圖片上傳方式選擇 -->
+                            <div class="mb-4">
+                                <label class="form-label">
+                                    <i class="bi bi-image"></i> 圖片來源
+                                </label>
+                                <div class="btn-group w-100 mb-3" role="group">
+                                    <input type="radio" class="btn-check" name="image_source" id="source_file" value="file" checked>
+                                    <label class="btn btn-outline-primary" for="source_file">
+                                        <i class="bi bi-upload"></i> 上傳檔案
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="image_source" id="source_url" value="url">
+                                    <label class="btn btn-outline-primary" for="source_url">
+                                        <i class="bi bi-link-45deg"></i> 圖片網址
+                                    </label>
+                                </div>
+
+                                <!-- 檔案上傳 -->
+                                <div id="file_upload_section">
+                                    <input type="file" class="form-control" id="image_file" name="image_file" 
+                                           accept="image/*">
+                                    <div class="form-text">支援格式: JPG, PNG, GIF, BMP, WEBP (最大 5MB)</div>
+                                </div>
+
+                                <!-- URL 輸入 -->
+                                <div id="url_input_section" style="display: none;">
+                                    <input type="url" class="form-control" id="image_url" name="image_url" 
+                                           placeholder="https://example.com/image.jpg">
+                                    <div class="form-text">請輸入圖片的完整網址</div>
+                                </div>
+                            </div>
+
+                            <!-- 辨識類型選擇 -->
+                            <div class="mb-4">
+                                <label class="form-label">
+                                    <i class="bi bi-gear"></i> 辨識類型
+                                </label>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="detection_type" 
+                                                   id="type_labels" value="labels" checked>
+                                            <label class="form-check-label" for="type_labels">
+                                                <i class="bi bi-tags"></i> 標籤辨識
+                                            </label>
+                                            <div class="form-text small">辨識圖片內容與物件</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="detection_type" 
+                                                   id="type_text" value="text">
+                                            <label class="form-check-label" for="type_text">
+                                                <i class="bi bi-fonts"></i> 文字辨識 (OCR)
+                                            </label>
+                                            <div class="form-text small">辨識圖片中的文字</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="detection_type" 
+                                                   id="type_objects" value="objects">
+                                            <label class="form-check-label" for="type_objects">
+                                                <i class="bi bi-bounding-box"></i> 物件偵測
+                                            </label>
+                                            <div class="form-text small">偵測物件位置</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 提交按鈕 -->
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                    <i class="bi bi-search"></i> 開始辨識
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- 載入中提示 -->
+                        <div id="loadingDiv" class="text-center mt-4" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">載入中...</span>
+                            </div>
+                            <p class="mt-2">正在分析圖片，請稍候...</p>
+                        </div>
+
+                        <!-- 錯誤訊息 -->
+                        <div id="errorDiv" class="alert alert-danger mt-4" style="display: none;" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span id="errorMessage"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 使用說明 -->
+                <div class="card mt-4 shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-question-circle"></i> 使用說明</h5>
+                    </div>
+                    <div class="card-body">
+                        <ol>
+                            <li>取得您的 <a href="https://cloud.google.com/vision/docs/setup" target="_blank">Google Vision API Key</a></li>
+                            <li>輸入 API Key 到上方欄位</li>
+                            <li>選擇上傳圖片或輸入圖片網址</li>
+                            <li>選擇辨識類型（標籤、文字或物件）</li>
+                            <li>點擊「開始辨識」按鈕</li>
+                        </ol>
+                        <p class="mb-0 text-muted">
+                            <i class="bi bi-shield-check"></i> 
+                            您的 API Key 僅用於本次請求，不會被儲存或記錄。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5 py-3 bg-light">
+        <div class="container text-center text-muted">
+            <p class="mb-0">Flask + Google Vision API 教學專案</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+

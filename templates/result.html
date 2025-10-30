@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辨識結果 - AI 影像辨識教學平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-eye"></i> AI 影像辨識教學平台
+            </span>
+            <a href="{{ url_for('index') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-arrow-left"></i> 返回首頁
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row">
+            <!-- 圖片顯示 -->
+            <div class="col-md-6">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-image"></i> 原始圖片</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <img src="{{ image_url }}" class="img-fluid rounded" alt="上傳的圖片" style="max-height: 500px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 辨識結果 -->
+            <div class="col-md-6">
+                <div class="card shadow">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-check-circle"></i> 辨識結果
+                            {% if detection_type == 'labels' %}
+                                - 標籤辨識
+                            {% elif detection_type == 'text' %}
+                                - 文字辨識 (OCR)
+                            {% elif detection_type == 'objects' %}
+                                - 物件偵測
+                            {% endif %}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if result.responses and result.responses[0] %}
+                            {% set response = result.responses[0] %}
+                            
+                            <!-- 標籤辨識結果 -->
+                            {% if detection_type == 'labels' and response.labelAnnotations %}
+                                <h6 class="mb-3"><i class="bi bi-tags"></i> 辨識標籤：</h6>
+                                <div class="list-group">
+                                    {% for label in response.labelAnnotations %}
+                                        <div class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                                <h6 class="mb-1">{{ label.description }}</h6>
+                                                <span class="badge bg-primary rounded-pill">
+                                                    {{ "%.1f"|format(label.score * 100) }}%
+                                                </span>
+                                            </div>
+                                            <div class="progress" style="height: 5px;">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     style="width: {{ label.score * 100 }}%"
+                                                     aria-valuenow="{{ label.score * 100 }}" 
+                                                     aria-valuemin="0" aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            
+                            <!-- 文字辨識結果 -->
+                            {% elif detection_type == 'text' and response.textAnnotations %}
+                                <h6 class="mb-3"><i class="bi bi-fonts"></i> 辨識文字：</h6>
+                                {% if response.textAnnotations|length > 0 %}
+                                    <div class="alert alert-info">
+                                        <h6>完整文字內容：</h6>
+                                        <pre class="mb-0" style="white-space: pre-wrap;">{{ response.textAnnotations[0].description }}</pre>
+                                    </div>
+                                    
+                                    {% if response.textAnnotations|length > 1 %}
+                                        <h6 class="mt-4 mb-3">文字區塊詳細資訊：</h6>
+                                        <div class="accordion" id="textAccordion">
+                                            {% for text in response.textAnnotations[1:] %}
+                                                <div class="accordion-item">
+                                                    <h2 class="accordion-header" id="heading{{ loop.index }}">
+                                                        <button class="accordion-button collapsed" type="button" 
+                                                                data-bs-toggle="collapse" 
+                                                                data-bs-target="#collapse{{ loop.index }}">
+                                                            區塊 {{ loop.index }}: {{ text.description }}
+                                                        </button>
+                                                    </h2>
+                                                    <div id="collapse{{ loop.index }}" 
+                                                         class="accordion-collapse collapse" 
+                                                         data-bs-parent="#textAccordion">
+                                                        <div class="accordion-body">
+                                                            <strong>文字：</strong> {{ text.description }}<br>
+                                                            {% if text.boundingPoly %}
+                                                                <strong>位置：</strong> 已偵測
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="alert alert-warning">
+                                        <i class="bi bi-exclamation-triangle"></i> 未偵測到文字
+                                    </div>
+                                {% endif %}
+                            
+                            <!-- 物件偵測結果 -->
+                            {% elif detection_type == 'objects' and response.localizedObjectAnnotations %}
+                                <h6 class="mb-3"><i class="bi bi-bounding-box"></i> 偵測物件：</h6>
+                                <div class="list-group">
+                                    {% for obj in response.localizedObjectAnnotations %}
+                                        <div class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                                <h6 class="mb-1">{{ obj.name }}</h6>
+                                                <span class="badge bg-success rounded-pill">
+                                                    {{ "%.1f"|format(obj.score * 100) }}%
+                                                </span>
+                                            </div>
+                                            <div class="progress" style="height: 5px;">
+                                                <div class="progress-bar bg-success" role="progressbar" 
+                                                     style="width: {{ obj.score * 100 }}%"
+                                                     aria-valuenow="{{ obj.score * 100 }}" 
+                                                     aria-valuemin="0" aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                            {% if obj.boundingPoly %}
+                                                <small class="text-muted">
+                                                    <i class="bi bi-geo-alt"></i> 位置已標記
+                                                </small>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> 
+                                    此辨識類型未找到相關結果
+                                </div>
+                            {% endif %}
+
+                            <!-- 顯示原始 JSON (可選) -->
+                            <div class="mt-4">
+                                <button class="btn btn-sm btn-outline-secondary" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#rawJson">
+                                    <i class="bi bi-code-square"></i> 顯示原始 JSON
+                                </button>
+                                <div class="collapse mt-2" id="rawJson">
+                                    <pre class="bg-light p-3 rounded" style="max-height: 300px; overflow-y: auto; font-size: 0.8rem;">{{ result | tojson(indent=2) }}</pre>
+                                </div>
+                            </div>
+
+                        {% else %}
+                            <div class="alert alert-danger">
+                                <i class="bi bi-x-circle"></i> 無法取得辨識結果
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- 操作按鈕 -->
+                <div class="d-grid gap-2 mt-3">
+                    <a href="{{ url_for('index') }}" class="btn btn-primary">
+                        <i class="bi bi-arrow-repeat"></i> 辨識新圖片
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5 py-3 bg-light">
+        <div class="container text-center text-muted">
+            <p class="mb-0">Flask + Google Vision API 教學專案</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>錯誤 - AI 影像辨識教學平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-eye"></i> AI 影像辨識教學平台
+            </span>
+            <a href="{{ url_for('index') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-arrow-left"></i> 返回首頁
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <h4 class="mb-0">
+                            <i class="bi bi-exclamation-triangle"></i> 發生錯誤
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-danger" role="alert">
+                            <h5 class="alert-heading">錯誤訊息：</h5>
+                            <p class="mb-0">{{ error }}</p>
+                        </div>
+
+                        <h6 class="mt-4">可能的原因：</h6>
+                        <ul>
+                            <li>API Key 無效或已過期</li>
+                            <li>API Key 權限不足</li>
+                            <li>已超過 API 使用配額</li>
+                            <li>圖片格式不支援</li>
+                            <li>圖片檔案過大（超過 5MB）</li>
+                            <li>網路連線問題</li>
+                            <li>圖片 URL 無法存取</li>
+                        </ul>
+
+                        <h6 class="mt-4">建議解決方式：</h6>
+                        <ol>
+                            <li>確認您的 Google Vision API Key 是否正確</li>
+                            <li>檢查 API Key 是否已啟用 Vision API</li>
+                            <li>確認是否有足夠的 API 配額</li>
+                            <li>檢查圖片格式是否為 JPG、PNG、GIF、BMP 或 WEBP</li>
+                            <li>確認圖片大小不超過 5MB</li>
+                            <li>如果使用圖片 URL，請確認網址可正常存取</li>
+                        </ol>
+
+                        <div class="alert alert-info mt-4">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>需要幫助？</strong><br>
+                            請參考 <a href="https://cloud.google.com/vision/docs" target="_blank" class="alert-link">Google Vision API 官方文件</a>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                                <i class="bi bi-arrow-left"></i> 返回首頁重試
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5 py-3 bg-light">
+        <div class="container text-center text-muted">
+            <p class="mb-0">Flask + Google Vision API 教學專案</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
